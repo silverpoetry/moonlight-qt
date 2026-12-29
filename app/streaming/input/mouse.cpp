@@ -62,6 +62,23 @@ void SdlInputHandler::handleMouseButtonEvent(SDL_MouseButtonEvent* event)
             button = BUTTON_RIGHT;
     }
 
+    if (m_AbsoluteMouseMode && event->state == SDL_PRESSED) {
+        int width, height;
+        SDL_GetWindowSize(m_Window, &width, &height);
+        SDL_Rect src = {0, 0, m_StreamWidth, m_StreamHeight};
+        SDL_Rect dst = {0, 0, width, height};
+        StreamUtils::scaleSourceToDestinationSurface(&src, &dst);
+        if (dst.w <= 1 || dst.h <= 1 || dst.w > INT16_MAX || dst.h > INT16_MAX) {
+            return;
+        }
+        // The host pointer may have moved via another client since our last motion.
+        if (LiSendMousePositionEvent(qBound(0, int(event->x) - dst.x, dst.w - 1),
+                                     qBound(0, int(event->y) - dst.y, dst.h - 1),
+                                     dst.w, dst.h) != 0) {
+            return;
+        }
+    }
+
     LiSendMouseButtonEvent(event->state == SDL_PRESSED ?
                                BUTTON_ACTION_PRESS :
                                BUTTON_ACTION_RELEASE,
@@ -79,10 +96,12 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
         return;
     }
 
-    // Batch all pending mouse motion events to save CPU time
+    // Never pull motion from the far side of a queued button transition.
     Sint32 x = event->x, y = event->y, xrel = event->xrel, yrel = event->yrel;
     SDL_Event nextEvent;
-    while (SDL_PeepEvents(&nextEvent, 1, SDL_GETEVENT, SDL_MOUSEMOTION, SDL_MOUSEMOTION) > 0) {
+    while (SDL_PeepEvents(&nextEvent, 1, SDL_PEEKEVENT, SDL_MOUSEMOTION, SDL_MOUSEBUTTONUP) > 0 &&
+           nextEvent.type == SDL_MOUSEMOTION &&
+           SDL_PeepEvents(&nextEvent, 1, SDL_GETEVENT, SDL_MOUSEMOTION, SDL_MOUSEMOTION) > 0) {
         event = &nextEvent.motion;
 
         // Ignore synthetic mouse events
@@ -118,8 +137,11 @@ void SdlInputHandler::handleMouseMotionEvent(SDL_MouseMotionEvent* event)
         mouseInVideoRegion = isMouseInVideoRegion(x, y, windowWidth, windowHeight);
 
         // Clamp motion to the video region
-        x = qMin(qMax(x - dst.x, 0), dst.w);
-        y = qMin(qMax(y - dst.y, 0), dst.h);
+        if (dst.w <= 1 || dst.h <= 1 || dst.w > INT16_MAX || dst.h > INT16_MAX) {
+            return;
+        }
+        x = qMin(qMax(x - dst.x, 0), dst.w - 1);
+        y = qMin(qMax(y - dst.y, 0), dst.h - 1);
 
         // Send the mouse position update if one of the following is true:
         // a) it is in the video region now
