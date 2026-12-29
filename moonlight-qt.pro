@@ -13,6 +13,9 @@ SUBDIRS = \
     h264bitstream
 
 !config_SL {
+    SUBDIRS += clipboard_stream_test
+    clipboard_stream_test.file = tests/clipboardstream/clipboardstream.pro
+    win32: clipboard_stream_test.depends = moonlight-common-c
     SUBDIRS += clipboard_manifest_test
     clipboard_manifest_test.file = tests/clipboardmanifest/clipboardmanifest.pro
     clipboard_manifest_test.depends = moonlight-common-c

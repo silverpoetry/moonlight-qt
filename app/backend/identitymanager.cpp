@@ -2,6 +2,8 @@
 #include "utils.h"
 
 #include <QDebug>
+#include <QSslSocket>
+#include <QVariant>
 
 #include <openssl/pem.h>
 #include <openssl/rsa.h>
@@ -198,6 +200,15 @@ QSslConfiguration
 IdentityManager::getSslConfig()
 {
     QSslConfiguration sslConfig(QSslConfiguration::defaultConfiguration());
+#if QT_VERSION >= QT_VERSION_CHECK(6, 1, 0)
+    if (QSslSocket::activeBackend() == QStringLiteral("openssl") &&
+            QSslSocket::sslLibraryVersionNumber() >= 0x30500000L) {
+        // Keep the provider's classical groups and send both key shares in the
+        // first flight so older hosts need no HelloRetryRequest.
+        sslConfig.setBackendConfigurationOption("Groups",
+                QByteArrayLiteral("*X25519MLKEM768:*X25519:DEFAULT"));
+    }
+#endif
     sslConfig.setLocalCertificate(getSslCertificate());
     sslConfig.setPrivateKey(getSslKey());
     return sslConfig;

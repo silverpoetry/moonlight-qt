@@ -7,6 +7,7 @@
 #include <QMutex>
 #include <QtDebug>
 #include <QNetworkProxyFactory>
+#include <QSslSocket>
 #include <QPalette>
 #include <QFont>
 #include <QCursor>
@@ -771,6 +772,14 @@ int main(int argc, char *argv[])
     }
 
     QGuiApplication app(argc, argv);
+
+#if defined(Q_OS_WIN32) && QT_VERSION >= QT_VERSION_CHECK(6, 1, 0)
+    // Load the bundled backend before any QSslConfiguration or QNetworkAccessManager.
+    // Schannel availability and supported groups depend on the Windows release.
+    if (!QSslSocket::setActiveBackend(QStringLiteral("openssl"))) {
+        qWarning() << "OpenSSL TLS plugin unavailable, using" << QSslSocket::activeBackend();
+    }
+#endif
 
 #ifdef Q_OS_DARWIN
     // macOS defaults "Keyboard navigation" to text fields and lists only, which

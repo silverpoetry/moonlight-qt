@@ -121,11 +121,11 @@ namespace ClipboardVirtualFiles {
             VirtualFileStream(quint32 fileIndex,
                               quint64 size,
                               QString name,
-                              ReadCallback readCallback)
+                              StreamFactory streamFactory)
                 : m_FileIndex(fileIndex),
                   m_Size(size),
                   m_Name(std::move(name)),
-                  m_ReadCallback(std::move(readCallback))
+                  m_StreamFactory(std::move(streamFactory))
             {
             }
 
@@ -185,8 +185,8 @@ namespace ClipboardVirtualFiles {
                                             requested - totalRead,
                                             m_Size - m_Position),
                                         MaximumChunkBytes));
-                        const QByteArray bytes = m_ReadCallback(
-                                    m_FileIndex, m_Position, length);
+                        if (!m_Reader) { m_Reader = m_StreamFactory(m_FileIndex, m_Size); }
+                        const QByteArray bytes = m_Reader->read(m_Position, length);
                         if (bytes.size() != static_cast<int>(length)) {
                             if (bytesRead != nullptr) {
                                 *bytesRead = totalRead;
@@ -248,7 +248,7 @@ namespace ClipboardVirtualFiles {
                 default:
                     return STG_E_INVALIDFUNCTION;
                 }
-                if ((move.QuadPart < 0 && base < -move.QuadPart) ||
+                if ((move.QuadPart < 0 && move.QuadPart < -base) ||
                         (move.QuadPart > 0 &&
                          base > (std::numeric_limits<qint64>::max)() -
                             move.QuadPart)) {
@@ -257,6 +257,9 @@ namespace ClipboardVirtualFiles {
                 const qint64 target = base + move.QuadPart;
                 if (target < 0) {
                     return STG_E_INVALIDFUNCTION;
+                }
+                if (m_Reader && m_Position != static_cast<quint64>(target)) {
+                    m_Reader->reset();
                 }
                 m_Position = static_cast<quint64>(target);
                 if (newPosition != nullptr) {
@@ -377,7 +380,7 @@ namespace ClipboardVirtualFiles {
                             m_FileIndex,
                             m_Size,
                             m_Name,
-                            m_ReadCallback);
+                            m_StreamFactory);
                 if (clone == nullptr) {
                     return E_OUTOFMEMORY;
                 }
@@ -391,7 +394,8 @@ namespace ClipboardVirtualFiles {
             quint32 m_FileIndex;
             quint64 m_Size;
             QString m_Name;
-            ReadCallback m_ReadCallback;
+            StreamFactory m_StreamFactory;
+            std::shared_ptr<ClipboardFileStream> m_Reader;
             quint64 m_Position {0};
         };
 
@@ -500,11 +504,11 @@ namespace ClipboardVirtualFiles {
         public:
             VirtualFileDataObject(QByteArray markerData,
                                   ManifestCallback manifestCallback,
-                                  ReadCallback readCallback,
+                                  StreamFactory streamFactory,
                                   UINT markerFormat)
                 : m_MarkerData(std::move(markerData)),
                   m_ManifestCallback(std::move(manifestCallback)),
-                  m_ReadCallback(std::move(readCallback)),
+                  m_StreamFactory(std::move(streamFactory)),
                   m_DescriptorFormat(
                       RegisterClipboardFormatW(L"FileGroupDescriptorW")),
                   m_ContentsFormat(
@@ -519,7 +523,7 @@ namespace ClipboardVirtualFiles {
             {
                 return !m_MarkerData.isEmpty() &&
                         m_ManifestCallback &&
-                        m_ReadCallback &&
+                        m_StreamFactory &&
                         m_DescriptorFormat != 0 &&
                         m_ContentsFormat != 0 &&
                         m_PreferredDropEffectFormat != 0 &&
@@ -595,7 +599,7 @@ namespace ClipboardVirtualFiles {
                                 static_cast<quint32>(index),
                                 entry.size,
                                 entry.path,
-                                m_ReadCallback);
+                                m_StreamFactory);
                     if (stream == nullptr) {
                         return E_OUTOFMEMORY;
                     }
@@ -881,7 +885,7 @@ namespace ClipboardVirtualFiles {
             QVector<FileEntry> m_Entries;
             QByteArray m_MarkerData;
             ManifestCallback m_ManifestCallback;
-            ReadCallback m_ReadCallback;
+            StreamFactory m_StreamFactory;
             std::mutex m_ManifestMutex;
             std::condition_variable m_ManifestReady;
             ManifestState m_ManifestState {ManifestState::Empty};
@@ -1037,10 +1041,10 @@ namespace ClipboardVirtualFiles {
         }
     }
 
-    bool setRemoteFiles(const QByteArray& markerMime,
-                        const QByteArray& markerData,
-                        ManifestCallback manifestCallback,
-                        ReadCallback readCallback)
+    IDataObject* createRemoteDataObject(const QByteArray& markerMime,
+                                       const QByteArray& markerData,
+                                       ManifestCallback manifestCallback,
+                                       StreamFactory streamFactory)
     {
         const QString markerName = QString::fromLatin1(markerMime);
         const UINT markerFormat =
@@ -1049,24 +1053,34 @@ namespace ClipboardVirtualFiles {
         if (markerFormat == 0 ||
                 markerData.isEmpty() ||
                 !manifestCallback ||
-                !readCallback) {
-            return false;
+                !streamFactory) {
+            return nullptr;
         }
 
         auto* object = new (std::nothrow) VirtualFileDataObject(
                     markerData,
                     std::move(manifestCallback),
-                    std::move(readCallback),
+                    std::move(streamFactory),
                     markerFormat);
         if (object == nullptr) {
-            return false;
+            return nullptr;
         }
         if (!object->isValid()) {
             object->Release();
-            return false;
+            return nullptr;
         }
+        return object;
+    }
 
-        return clipboardBroker().set(object);
+    bool setRemoteFiles(const QByteArray& markerMime,
+                        const QByteArray& markerData,
+                        ManifestCallback manifestCallback,
+                        StreamFactory streamFactory)
+    {
+        auto* object = createRemoteDataObject(markerMime, markerData,
+                                              std::move(manifestCallback),
+                                              std::move(streamFactory));
+        return object != nullptr && clipboardBroker().set(object);
     }
 
     bool hasMarker(const QByteArray& markerMime)

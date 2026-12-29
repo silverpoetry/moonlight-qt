@@ -1,4 +1,5 @@
 #include "nvcomputer.h"
+#include "clipboardhttpstream.h"
 #include <Limelight.h>
 
 #include <QDebug>
@@ -8,6 +9,7 @@
 #include <QUuid>
 #include <QtNetwork/QNetworkReply>
 #include <QEventLoop>
+#include <memory>
 #include <QTimer>
 #include <QXmlStreamReader>
 #include <QSslKey>
@@ -258,7 +260,7 @@ NvHTTP::startApp(QString verb,
                                    "&gcmap="+QString::number(gamepadMask)+
                                    "&gcpersist="+QString::number(persistGameControllersOnDisconnect ? 1 : 0)+
                                    LiGetLaunchUrlQueryParameters(),
-                                   LAUNCH_TIMEOUT_MS);
+                                   verb == QStringLiteral("resume") ? RESUME_TIMEOUT_MS : LAUNCH_TIMEOUT_MS);
 
     qInfo() << "Launch response:" << response;
 
@@ -865,63 +867,33 @@ NvHTTP::downloadClipboardFileManifest(const QString& id,
     return manifest;
 }
 
-QByteArray
-NvHTTP::downloadClipboardFileChunk(const QString& id,
-                                   quint32 fileIndex,
-                                   quint64 offset,
-                                   quint32 length,
-                                   quint64 requestOriginId)
+void NvHTTP::streamClipboardFile(const QString& id, quint32 fileIndex, quint64 offset,
+                                  quint64 size, quint64 originId,
+                                  const std::function<void(const QByteArray&)>& sink,
+                                  const std::function<bool()>& canceled)
 {
-    const QString normalizedId = id.trimmed().toLower();
-    if (!isCanonicalUuid(normalizedId) ||
-            requestOriginId == 0 ||
-            length == 0 ||
-            length > static_cast<quint32>(ClipboardMaxFileChunkBytes)) {
-        throw std::invalid_argument("Invalid clipboard file chunk download");
+    if (!isCanonicalUuid(id) || originId == 0 || offset > size || size > static_cast<quint64>((std::numeric_limits<qint64>::max)())) {
+        throw std::invalid_argument("Invalid clipboard file stream");
     }
-
+    if (canceled()) { throw std::runtime_error("File transfer canceled"); }
     QUrl url(m_BaseUrlHttps);
-    url.setPath("/api/v2/clipboard/files/" + normalizedId +
-                "/" + QString::number(fileIndex));
-    QUrlQuery query;
-    query.addQueryItem("offset", QString::number(static_cast<qulonglong>(offset)));
-    query.addQueryItem("length", QString::number(length));
-    url.setQuery(query);
-
+    url.setPath("/api/v2/clipboard/files/" + id + "/" + QString::number(fileIndex) + "/content");
     QNetworkRequest request = createRequest(url);
-    request.setRawHeader("X-Clipboard-Origin",
-                         QString::number(static_cast<qulonglong>(requestOriginId)).toLatin1());
-    QNetworkReply* reply = executeRequest(request,
-                                          nullptr,
-                                          "clipboard file chunk download",
-                                          CLIPBOARD_FILE_TIMEOUT_MS,
-                                          NvLogLevel::NVLL_ERROR,
-                                          length);
-    const QByteArray contentType =
-            reply->rawHeader("Content-Type").split(';').value(0).trimmed().toLower();
-    const QByteArray digestHex =
-            reply->rawHeader("X-Clipboard-SHA256").trimmed().toLower();
-    const QByteArray offsetHeader =
-            reply->rawHeader("X-Clipboard-Offset").trimmed();
-    const QVariant contentLength = reply->header(QNetworkRequest::ContentLengthHeader);
-    const QByteArray content = reply->readAll();
-    delete reply;
-
-    bool offsetOk = false;
-    const quint64 responseOffset = offsetHeader.toULongLong(&offsetOk);
-    const QByteArray digest = QByteArray::fromHex(digestHex);
-    if (contentType != "application/octet-stream" ||
-            digestHex.size() != 64 ||
-            digest.toHex() != digestHex ||
-            !offsetOk ||
-            responseOffset != offset ||
-            (contentLength.isValid() &&
-             contentLength.toLongLong() != static_cast<qint64>(length)) ||
-            content.size() != static_cast<int>(length) ||
-            QCryptographicHash::hash(content, QCryptographicHash::Sha256) != digest) {
-        throw std::runtime_error("Clipboard file chunk integrity check failed");
-    }
-    return content;
+    const QByteArray etag = "\"" + id.toLatin1() + ":" + QByteArray::number(fileIndex) + "\"";
+    request.setRawHeader("X-Clipboard-Origin", QByteArray::number(originId));
+    request.setRawHeader("If-Match", etag);
+    request.setRawHeader("Accept-Encoding", "identity");
+    request.setRawHeader("Connection", "keep-alive");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::ManualRedirectPolicy);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 3, 0)
+    request.setAttribute(QNetworkRequest::ConnectionCacheExpiryTimeoutSecondsAttribute, 60);
+#endif
+    if (offset != 0) { request.setRawHeader("Range", "bytes=" + QByteArray::number(offset) + "-"); }
+    std::unique_ptr<QNetworkReply> reply(m_Nam->get(request));
+    reply->setReadBufferSize(1024 * 1024);
+    QObject::connect(reply.get(), &QNetworkReply::sslErrors, reply.get(),
+                     [this, &reply](const QList<QSslError>& errors) { handleSslErrors(reply.get(), errors); });
+    ClipboardHttpStream::receive(reply.get(), offset, size, etag, sink, canceled);
 }
 
 QByteArray
@@ -1053,13 +1025,15 @@ NvHTTP::executeRequest(QNetworkRequest request,
         QTimer::singleShot(timeoutMs, &loop, &QEventLoop::quit);
     }
     if (logLevel >= NvLogLevel::NVLL_VERBOSE) {
-        qInfo() << "Executing request:" << url.toString();
+        qInfo() << "Executing request:" << url.toString(QUrl::RemoveQuery | QUrl::RemoveUserInfo);
     }
-    loop.exec(QEventLoop::ExcludeUserInputEvents);
+    if (!reply->isFinished()) {
+        loop.exec(QEventLoop::ExcludeUserInputEvents);
+    }
 
     if (!reply->isFinished()) {
         if (logLevel >= NvLogLevel::NVLL_ERROR) {
-            qWarning() << "Aborting timed out request for" << url.toString();
+            qWarning() << "Aborting timed out request for" << url.toString(QUrl::RemoveQuery | QUrl::RemoveUserInfo);
         }
         reply->abort();
     }

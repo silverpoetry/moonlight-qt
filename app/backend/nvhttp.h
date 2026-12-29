@@ -245,12 +245,11 @@ public:
     downloadClipboardFileManifest(const QString& id,
                                   quint64 requestOriginId);
 
-    QByteArray
-    downloadClipboardFileChunk(const QString& id,
-                               quint32 fileIndex,
-                               quint64 offset,
-                               quint32 length,
-                               quint64 requestOriginId);
+    // Must be called on the transport's owning worker. Never buffers a whole file.
+    void streamClipboardFile(const QString& id, quint32 fileIndex, quint64 offset,
+                             quint64 size, quint64 originId,
+                             const std::function<void(const QByteArray&)>& sink,
+                             const std::function<bool()>& canceled);
 
     static
     QVector<NvDisplayMode>

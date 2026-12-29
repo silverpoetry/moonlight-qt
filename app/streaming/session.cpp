@@ -1371,23 +1371,22 @@ void Session::applyRemoteClipboardContent(const ClipboardEvent* clipboardEvent)
                      transferId,
                      requestOriginId,
                      generation,
-                     transferState](quint32 fileIndex,
-                                    quint64 offset,
-                                    quint32 length) {
-            if (!transferState->active.load() ||
-                    transferState->remoteGeneration.load() != generation) {
-                return QByteArray {};
-            }
-            NvHTTP http(context.address,
-                        context.httpsPort,
-                        context.serverCertificate,
-                        context.useTrueUid);
-            return http.downloadClipboardFileChunk(
-                        transferId,
-                        fileIndex,
-                        offset,
-                        length,
-                        requestOriginId);
+                     transferState](quint32 fileIndex, quint64 size) {
+            const auto canceled = [generation, transferState] {
+                return !transferState->active.load() ||
+                        transferState->remoteGeneration.load() != generation;
+            };
+            return std::make_shared<ClipboardFileStream>(size,
+                [context, transferId, requestOriginId, fileIndex, size]() -> ClipboardFileStream::Loader {
+                    auto http = std::make_shared<NvHTTP>(context.address, context.httpsPort,
+                                                        context.serverCertificate, context.useTrueUid);
+                    return [http, transferId, requestOriginId, fileIndex, size](
+                            quint64 offset, const ClipboardFileStream::Sink& sink,
+                            const ClipboardFileStream::Canceled& canceled) {
+                        http->streamClipboardFile(transferId, fileIndex, offset, size,
+                                                  requestOriginId, sink, canceled);
+                    };
+                }, canceled);
         });
         if (!applied) {
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION,

@@ -185,6 +185,7 @@ SOURCES += \
     backend/identitymanager.cpp \
     backend/nvcomputer.cpp \
     backend/nvhttp.cpp \
+    backend/clipboardhttpstream.cpp \
     backend/nvpairingmanager.cpp \
     backend/computermanager.cpp \
     backend/boxartmanager.cpp \
@@ -207,6 +208,7 @@ SOURCES += \
     streaming/nativecursor.cpp \
     streaming/session.cpp \
     streaming/clipboardfilemanifest.cpp \
+    streaming/clipboardfilestream.cpp \
     streaming/audio/audio.cpp \
     streaming/audio/audiodeviceprewarmer.cpp \
     streaming/audio/sdlaudioutil.cpp \
@@ -235,6 +237,7 @@ HEADERS += \
     backend/identitymanager.h \
     backend/nvcomputer.h \
     backend/nvhttp.h \
+    backend/clipboardhttpstream.h \
     backend/nvpairingmanager.h \
     backend/computermanager.h \
     backend/boxartmanager.h \
@@ -248,6 +251,7 @@ HEADERS += \
     streaming/nativecursor.h \
     streaming/session.h \
     streaming/clipboardfilemanifest.h \
+    streaming/clipboardfilestream.h \
     streaming/audio/audiodeviceprewarmer.h \
     streaming/audio/sdlaudioutil.h \
     streaming/audio/renderers/renderer.h \
