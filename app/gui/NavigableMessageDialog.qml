@@ -7,16 +7,16 @@ NavigableDialog {
 
     property alias text: dialogLabel.dialogText
     property alias showSpinner: dialogSpinner.visible
-    property alias imageSrc: dialogImage.source
+    property string imageSrc: (standardButtons & Dialog.Yes) ? "image://fluent/e946" : "image://fluent/e7ba"
 
     property string helpText
-    property string helpUrl : "https://github.com/moonlight-stream/moonlight-docs/wiki/Troubleshooting"
-    property string helpTextSeparator : " "
+    property string helpUrl: "https://github.com/moonlight-stream/moonlight-docs/wiki/Troubleshooting"
+    property string helpTextSeparator: " "
 
     onOpened: {
         // Force keyboard focus on the label so keyboard navigation works
         if (dialogButtonBox.count > 0) {
-            dialogButtonBox.itemAt(dialogButtonBox.count - 1).forceActiveFocus(Qt.TabFocus)
+            dialogButtonBox.itemAt(dialogButtonBox.count - 1).forceActiveFocus(Qt.TabFocus);
         }
     }
 
@@ -31,21 +31,18 @@ NavigableDialog {
 
         Image {
             id: dialogImage
-            source: (standardButtons & Dialog.Yes) ?
-                        "qrc:/res/baseline-help_outline-24px.svg" :
-                        "qrc:/res/baseline-error_outline-24px.svg"
+            source: dialog.imageSrc.startsWith("image://fluent/") ? dialog.imageSrc + "/" + dialog.palette.text.toString().substring(1) : dialog.imageSrc
             sourceSize {
                 // The icon should be square so use the height as the width too
-                width: 50
+                width: 24
                 height: 50
             }
             visible: !showSpinner
         }
 
         Label {
-            property string dialogText
-
             id: dialogLabel
+            property string dialogText
             text: dialogText + ((helpText && (standardButtons & Dialog.Help)) ? (helpTextSeparator + helpText) : "")
             wrapMode: Text.Wrap
             elide: Label.ElideRight
@@ -71,8 +68,8 @@ NavigableDialog {
         }
 
         onHelpRequested: {
-            Qt.openUrlExternally(helpUrl)
-            close()
+            Qt.openUrlExternally(helpUrl);
+            close();
         }
     }
 }

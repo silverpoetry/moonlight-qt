@@ -1,285 +1,295 @@
-import QtQuick 2.9
-import QtQuick.Controls 2.2
-import QtQuick.Layouts 1.3
-
+import QtQuick 2.15
+import QtQuick.Controls 2.15
+import QtQuick.Layouts 1.15
 import ComputerModel 1.0
-
 import ComputerManager 1.0
 import StreamingPreferences 1.0
-import SystemProperties 1.0
 import SdlGamepadKeyNavigation 1.0
 
-CenteredGridView {
-    property ComputerModel computerModel : createModel()
-
-    id: pcGrid
-    focus: true
-    activeFocusOnTab: true
-    topMargin: 20
-    bottomMargin: 5
-    cellWidth: 310; cellHeight: 330;
+Item {
+    id: pcPage
     objectName: qsTr("Computers")
-
-    Component.onCompleted: {
-        // Don't show any highlighted item until interacting with them.
-        // We do this here instead of onActivated to avoid losing the user's
-        // selection when backing out of a different page of the app.
-        currentIndex = -1
+    property ComputerModel computerModel: createModel()
+    property var selectedHost: null
+    property alias count: allHosts.count
+    property alias searchText: hostSearch.text
+    function createModel() {
+        var model = Qt.createQmlObject('import ComputerModel 1.0; ComputerModel {}', pcPage, '');
+        model.initialize(ComputerManager);
+        model.pairingCompleted.connect(pairingComplete);
+        model.connectionTestCompleted.connect(testConnectionDialog.connectionTestComplete);
+        return model;
     }
-
-    // Note: Any initialization done here that is critical for streaming must
-    // also be done in CliStartStreamSegue.qml, since this code does not run
-    // for command-line initiated streams.
     StackView.onActivated: {
-        // Setup signals on CM
-        ComputerManager.computerAddCompleted.connect(addComplete)
-
-        // Highlight the first item if a gamepad is connected
-        if (currentIndex === -1 && SdlGamepadKeyNavigation.getConnectedGamepads() > 0) {
-            currentIndex = 0
+        ComputerManager.computerAddCompleted.connect(addComplete);
+        computerModel.refreshHistory();
+    }
+    StackView.onDeactivating: ComputerManager.computerAddCompleted.disconnect(addComplete)
+    function pairingComplete(error) {
+        var wasOpen = pairDialog.visible;
+        pairDialog.close();
+        if (wasOpen && error !== undefined) {
+            errorDialog.text = error;
+            errorDialog.helpText = "";
+            errorDialog.open();
         }
     }
-
-    StackView.onDeactivating: {
-        ComputerManager.computerAddCompleted.disconnect(addComplete)
-    }
-
-    function pairingComplete(error)
-    {
-        // Close the PIN dialog
-        pairDialog.close()
-
-        // Display a failed dialog if we got an error
-        if (error !== undefined) {
-            errorDialog.text = error
-            errorDialog.helpText = ""
-            errorDialog.open()
-        }
-    }
-
-    function addComplete(success, detectedPortBlocking)
-    {
+    function addComplete(success, blocked) {
         if (!success) {
-            errorDialog.text = qsTr("Unable to connect to the specified PC.")
-
-            if (detectedPortBlocking) {
-                errorDialog.text += "\n\n" + qsTr("This PC's Internet connection is blocking Moonlight. Streaming over the Internet may not work while connected to this network.")
-            }
-            else {
-                errorDialog.helpText = qsTr("Click the Help button for possible solutions.")
-            }
-
-            errorDialog.open()
+            errorDialog.text = qsTr("Unable to connect to the specified PC.");
+            errorDialog.helpText = "";
+            errorDialog.open();
         }
     }
-
-    function createModel()
-    {
-        var model = Qt.createQmlObject('import ComputerModel 1.0; ComputerModel {}', parent, '')
-        model.initialize(ComputerManager)
-        model.pairingCompleted.connect(pairingComplete)
-        model.connectionTestCompleted.connect(testConnectionDialog.connectionTestComplete)
-        return model
+    function hostIndex(host) {
+        return computerModel.indexForUuid(host.hostUuid);
     }
-
-    Row {
-        anchors.centerIn: parent
-        spacing: 5
-        visible: pcGrid.count === 0
-
-        BusyIndicator {
-            id: searchSpinner
-            visible: StreamingPreferences.enableMdns
-            running: visible
-        }
-
-        Label {
-            height: searchSpinner.height
-            elide: Label.ElideRight
-            text: StreamingPreferences.enableMdns ? qsTr("Searching for compatible hosts on your local network...")
-                                                  : qsTr("Automatic PC discovery is disabled. Add your PC manually.")
-            font.pointSize: 20
-            verticalAlignment: Text.AlignVCenter
-            wrapMode: Text.Wrap
-        }
+    function openApps(host, hidden) {
+        var index = hostIndex(host);
+        if (index < 0)
+            return;
+        stackView.push("qrc:/gui/AppView.qml", {
+            computerIndex: index,
+            objectName: host.hostName,
+            showGames: true,
+            showHiddenGames: hidden || false
+        });
     }
-
-    model: computerModel
-
-    delegate: NavigableItemDelegate {
-        width: 300; height: 320;
-        grid: pcGrid
-
-        property alias pcContextMenu : pcContextMenuLoader.item
-
-        Image {
-            id: pcIcon
-            anchors.horizontalCenter: parent.horizontalCenter
-            source: "qrc:/res/desktop_windows-48px.svg"
-            sourceSize {
-                width: 200
-                height: 200
-            }
+    function launch(host) {
+        var index = hostIndex(host);
+        if (index < 0 || host.unknown)
+            return;
+        if (!host.online) {
+            errorDialog.text = qsTr("This host is offline.");
+            errorDialog.helpText = "";
+            errorDialog.open();
+            return;
         }
-
-        Image {
-            // TODO: Tooltip
-            id: stateIcon
-            anchors.horizontalCenter: pcIcon.horizontalCenter
-            anchors.verticalCenter: pcIcon.verticalCenter
-            anchors.verticalCenterOffset: !model.online ? -18 : -16
-            visible: !model.statusUnknown && (!model.online || !model.paired)
-            source: !model.online ? "qrc:/res/warning_FILL1_wght300_GRAD200_opsz24.svg" : "qrc:/res/baseline-lock-24px.svg"
-            sourceSize {
-                width: !model.online ? 75 : 70
-                height: !model.online ? 75 : 70
-            }
+        if (!host.supported) {
+            errorDialog.text = qsTr("This host version is not supported.");
+            errorDialog.open();
+            return;
         }
-
-        BusyIndicator {
-            id: statusUnknownSpinner
-            anchors.horizontalCenter: pcIcon.horizontalCenter
-            anchors.verticalCenter: pcIcon.verticalCenter
-            anchors.verticalCenterOffset: -15
-            width: 75
-            height: 75
-            visible: model.statusUnknown
-            running: visible
+        if (!host.paired) {
+            var pin = computerModel.generatePinString();
+            computerModel.pairComputer(index, pin);
+            pairDialog.pin = pin;
+            pairDialog.open();
+            return;
         }
-
-        Label {
-            id: pcNameText
-            text: model.name
-
-            width: parent.width
-            anchors.top: pcIcon.bottom
-            anchors.bottom: parent.bottom
-            font.pointSize: 36
-            horizontalAlignment: Text.AlignHCenter
-            wrapMode: Text.Wrap
-            elide: Text.ElideRight
+        var session = computerModel.createPreferredSession(index);
+        if (!session) {
+            openApps(host, false);
+            return;
         }
-
-        Loader {
-            id: pcContextMenuLoader
-            asynchronous: true
-            sourceComponent: NavigableMenu {
-                id: pcContextMenu
-                initiator: pcContextMenuLoader.parent
-                MenuItem {
-                    text: qsTr("PC Status: %1").arg(model.online ? qsTr("Online") : qsTr("Offline"))
-                    font.bold: true
-                    enabled: false
+        stackView.push("qrc:/gui/StreamSegue.qml", {
+            appName: host.preferredName || host.recentName || qsTr("Application"),
+            session: session,
+            isResume: host.busy
+        });
+    }
+    function showMenu(host) {
+        selectedHost = host;
+        hostMenu.popup();
+    }
+    function selectedIndex() {
+        return selectedHost ? hostIndex(selectedHost) : -1;
+    }
+    ColumnLayout {
+        anchors.fill: parent
+        anchors.margins: 28
+        spacing: 20
+        RowLayout {
+            Layout.fillWidth: true
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                Label {
+                    text: qsTr("Hosts")
+                    font.pixelSize: 28
+                    font.weight: Font.DemiBold
                 }
-                NavigableMenuItem {
-                    text: qsTr("View All Apps")
-                    onTriggered: {
-                        var component = Qt.createComponent("AppView.qml")
-                        var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name, "showHiddenGames": true})
-                        stackView.push(appView)
+                Label {
+                    text: qsTr("Connect and continue your streaming session.")
+                    opacity: 0.65
+                    font.pixelSize: 14
+                }
+            }
+            Item { Layout.fillWidth: true }
+            Button {
+                text: qsTr("Add host")
+                highlighted: true
+                icon.source: "image://fluent/e710"
+                icon.width: 16
+                icon.height: 16
+                onClicked: addPcDialog.open()
+            }
+        }
+        RowLayout {
+            Layout.fillWidth: true
+            TextField {
+                id: hostSearch
+                visible: false
+                placeholderText: qsTr("Search hosts")
+                Layout.preferredWidth: Math.min(360, pcPage.width * 0.5)
+                selectByMouse: true
+                Accessible.name: placeholderText
+            }
+            Item {
+                Layout.fillWidth: true
+            }
+            Label {
+                text: qsTr("%1 online · %2 hosts").arg(computerModel.onlineCount).arg(allHosts.count)
+                opacity: 0.65
+                font.pixelSize: 12
+            }
+        }
+        Flickable {
+            id: hostScroll
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            clip: true
+            contentWidth: width
+            contentHeight: hostColumn.height
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar {}
+            Column {
+                id: hostColumn
+                width: hostScroll.width - 12
+                spacing: 12
+                Repeater {
+                    id: recentHosts
+                    model: computerModel
+                    HostCard {
+                        width: hostColumn.width
+                        hostName: model.name
+                        hostUuid: model.hostUuid
+                        online: model.online
+                        paired: model.paired
+                        unknown: model.statusUnknown
+                        busy: model.busy
+                        wakeable: model.wakeable
+                        supported: model.serverSupported
+                        details: model.details
+                        recentName: model.recentName
+                        preferredName: model.preferredName
+                        featured: true
+                        visible: index === computerModel.recentIndex && (!hostSearch.text || hostName.toLowerCase().indexOf(hostSearch.text.toLowerCase()) >= 0)
+                        onLaunchRequested: pcPage.launch(this)
+                        onAppsRequested: pcPage.openApps(this, false)
+                        onWakeRequested: {
+                            var i = pcPage.hostIndex(this);
+                            if (i >= 0)
+                                computerModel.wakeComputer(i);
+                        }
+                        onMenuRequested: pcPage.showMenu(this)
                     }
-                    visible: model.online && model.paired
                 }
-                NavigableMenuItem {
-                    text: qsTr("Wake PC")
-                    onTriggered: computerModel.wakeComputer(index)
-                    visible: !model.online && model.wakeable
+                Label {
+                    text: qsTr("Other hosts")
+                    visible: computerModel.recentIndex >= 0 && allHosts.count > 1
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    topPadding: 8
                 }
-                NavigableMenuItem {
-                    text: qsTr("Test Network")
-                    onTriggered: {
-                        computerModel.testConnectionForComputer(index)
-                        testConnectionDialog.open()
+                Repeater {
+                    id: allHosts
+                    model: computerModel
+                    HostCard {
+                        width: hostColumn.width
+                        hostName: model.name
+                        hostUuid: model.hostUuid
+                        online: model.online
+                        paired: model.paired
+                        unknown: model.statusUnknown
+                        busy: model.busy
+                        wakeable: model.wakeable
+                        supported: model.serverSupported
+                        details: model.details
+                        recentName: model.recentName
+                        preferredName: model.preferredName
+                        featured: false
+                        visible: index !== computerModel.recentIndex && (!hostSearch.text || hostName.toLowerCase().indexOf(hostSearch.text.toLowerCase()) >= 0)
+                        onLaunchRequested: pcPage.launch(this)
+                        onAppsRequested: pcPage.openApps(this, false)
+                        onWakeRequested: {
+                            var i = pcPage.hostIndex(this);
+                            if (i >= 0)
+                                computerModel.wakeComputer(i);
+                        }
+                        onMenuRequested: pcPage.showMenu(this)
                     }
                 }
-
-                NavigableMenuItem {
-                    text: qsTr("Rename PC")
-                    onTriggered: {
-                        renamePcDialog.pcIndex = index
-                        renamePcDialog.originalName = model.name
-                        renamePcDialog.open()
-                    }
-                }
-                NavigableMenuItem {
-                    text: qsTr("Delete PC")
-                    onTriggered: {
-                        deletePcDialog.pcIndex = index
-                        deletePcDialog.pcName = model.name
-                        deletePcDialog.open()
-                    }
-                }
-                NavigableMenuItem {
-                    text: qsTr("View Details")
-                    onTriggered: {
-                        showPcDetailsDialog.pcDetails = model.details
-                        showPcDetailsDialog.open()
-                    }
+                Label {
+                    visible: allHosts.count === 0
+                    text: qsTr("Add a host to start streaming.")
+                    opacity: 0.65
+                    padding: 24
                 }
             }
-        }
-
-        onClicked: {
-            if (model.online) {
-                if (!model.serverSupported) {
-                    errorDialog.text = qsTr("The version of GeForce Experience on %1 is not supported by this build of Moonlight. You must update Moonlight to stream from %1.").arg(model.name)
-                    errorDialog.helpText = ""
-                    errorDialog.open()
-                }
-                else if (model.paired) {
-                    // go to game view
-                    var component = Qt.createComponent("AppView.qml")
-                    var appView = component.createObject(stackView, {"computerIndex": index, "objectName": model.name})
-                    stackView.push(appView)
-                }
-                else {
-                    var pin = computerModel.generatePinString()
-
-                    // Kick off pairing in the background
-                    computerModel.pairComputer(index, pin)
-
-                    // Display the pairing dialog
-                    pairDialog.pin = pin
-                    pairDialog.open()
-                }
-            } else if (!model.online) {
-                // Using open() here because it may be activated by keyboard
-                pcContextMenu.open()
-            }
-        }
-
-        onPressAndHold: {
-            // popup() ensures the menu appears under the mouse cursor
-            if (pcContextMenu.popup) {
-                pcContextMenu.popup()
-            }
-            else {
-                // Qt 5.9 doesn't have popup()
-                pcContextMenu.open()
-            }
-        }
-
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.RightButton;
-            onClicked: {
-                parent.pressAndHold()
-            }
-        }
-
-        Keys.onMenuPressed: {
-            // We must use open() here so the menu is positioned on
-            // the ItemDelegate and not where the mouse cursor is
-            pcContextMenu.open()
-        }
-
-        Keys.onDeletePressed: {
-            deletePcDialog.pcIndex = index
-            deletePcDialog.pcName = model.name
-            deletePcDialog.open()
         }
     }
-
+    NavigableMenu {
+        id: hostMenu
+        initiator: pcPage
+        MenuItem {
+            text: selectedHost ? selectedHost.hostName : ""
+            enabled: false
+        }
+        NavigableMenuItem {
+            text: qsTr("View All Apps")
+            enabled: selectedHost && selectedHost.online && selectedHost.paired
+            onTriggered: openApps(selectedHost, true)
+        }
+        NavigableMenuItem {
+            text: qsTr("Wake PC")
+            enabled: selectedHost && selectedHost.wakeable
+            onTriggered: {
+                var i = selectedIndex();
+                if (i >= 0)
+                    computerModel.wakeComputer(i);
+            }
+        }
+        MenuSeparator {
+            enabled: false
+        }
+        NavigableMenuItem {
+            text: qsTr("View Details")
+            onTriggered: {
+                showPcDetailsDialog.pcDetails = selectedHost.details;
+                showPcDetailsDialog.open();
+            }
+        }
+        NavigableMenuItem {
+            text: qsTr("Test Network")
+            onTriggered: {
+                var i = selectedIndex();
+                if (i >= 0) {
+                    computerModel.testConnectionForComputer(i);
+                    testConnectionDialog.open();
+                }
+            }
+        }
+        NavigableMenuItem {
+            text: qsTr("Rename PC")
+            onTriggered: {
+                renamePcDialog.pcUuid = selectedHost.hostUuid;
+                renamePcDialog.originalName = selectedHost.hostName;
+                renamePcDialog.open();
+            }
+        }
+        MenuSeparator {
+            enabled: false
+        }
+        NavigableMenuItem {
+            text: qsTr("Delete PC")
+            onTriggered: {
+                deletePcDialog.pcUuid = selectedHost.hostUuid;
+                deletePcDialog.pcName = selectedHost.hostName;
+                deletePcDialog.open();
+            }
+        }
+    }
     ErrorMessageDialog {
         id: errorDialog
 
@@ -293,9 +303,8 @@ CenteredGridView {
         closePolicy: Popup.CloseOnEscape
 
         // don't allow edits to the rest of the window while open
-        property string pin : "0000"
-        text:qsTr("Please enter %1 on your host PC. This dialog will close when pairing is completed.").arg(pin)+"\n\n"+
-             qsTr("If your host PC is running Sunshine, navigate to the Sunshine web UI to enter the PIN.")
+        property string pin: "0000"
+        text: qsTr("Please enter %1 on your host PC. This dialog will close when pairing is completed.").arg(pin) + "\n\n" + qsTr("If your host PC is running Sunshine, navigate to the Sunshine web UI to enter the PIN.")
         standardButtons: Dialog.Cancel
         onRejected: {
             // FIXME: We should interrupt pairing here
@@ -305,13 +314,15 @@ CenteredGridView {
     NavigableMessageDialog {
         id: deletePcDialog
         // don't allow edits to the rest of the window while open
-        property int pcIndex : -1
-        property string pcName : ""
+        property string pcUuid: ""
+        property string pcName: ""
         text: qsTr("Are you sure you want to remove '%1'?").arg(pcName)
         standardButtons: Dialog.Yes | Dialog.No
 
         onAccepted: {
-            computerModel.deleteComputer(pcIndex)
+            var target = computerModel.indexForUuid(pcUuid);
+            if (target >= 0)
+                computerModel.deleteComputer(target);
         }
     }
 
@@ -321,28 +332,25 @@ CenteredGridView {
         standardButtons: Dialog.Ok
 
         onAboutToShow: {
-            testConnectionDialog.text = qsTr("Moonlight is testing your network connection to determine if any required ports are blocked.") + "\n\n" + qsTr("This may take a few seconds…")
-            showSpinner = true
+            testConnectionDialog.text = qsTr("Moonlight is testing your network connection to determine if any required ports are blocked.") + "\n\n" + qsTr("This may take a few seconds…");
+            showSpinner = true;
         }
 
-        function connectionTestComplete(result, blockedPorts)
-        {
+        function connectionTestComplete(result, blockedPorts) {
             if (result === -1) {
-                text = qsTr("The network test could not be performed because none of Moonlight's connection testing servers were reachable from this PC. Check your Internet connection or try again later.")
-                imageSrc = "qrc:/res/baseline-warning-24px.svg"
-            }
-            else if (result === 0) {
-                text = qsTr("This network does not appear to be blocking Moonlight. If you still have trouble connecting, check your PC's firewall settings.") + "\n\n" + qsTr("If you are trying to stream over the Internet, install the Moonlight Internet Hosting Tool on your gaming PC and run the included Internet Streaming Tester to check your gaming PC's Internet connection.")
-                imageSrc = "qrc:/res/baseline-check_circle_outline-24px.svg"
-            }
-            else {
-                text = qsTr("Your PC's current network connection seems to be blocking Moonlight. Streaming over the Internet may not work while connected to this network.") + "\n\n" + qsTr("The following network ports were blocked:") + "\n"
-                text += blockedPorts
-                imageSrc = "qrc:/res/baseline-error_outline-24px.svg"
+                text = qsTr("The network test could not be performed because none of Moonlight's connection testing servers were reachable from this PC. Check your Internet connection or try again later.");
+                imageSrc = "image://fluent/e7ba";
+            } else if (result === 0) {
+                text = qsTr("This network does not appear to be blocking Moonlight. If you still have trouble connecting, check your PC's firewall settings.") + "\n\n" + qsTr("If you are trying to stream over the Internet, install the Moonlight Internet Hosting Tool on your gaming PC and run the included Internet Streaming Tester to check your gaming PC's Internet connection.");
+                imageSrc = "image://fluent/e73e";
+            } else {
+                text = qsTr("Your PC's current network connection seems to be blocking Moonlight. Streaming over the Internet may not work while connected to this network.") + "\n\n" + qsTr("The following network ports were blocked:") + "\n";
+                text += blockedPorts;
+                imageSrc = "image://fluent/e783";
             }
 
             // Stop showing the spinner and show the image instead
-            showSpinner = false
+            showSpinner = false;
         }
     }
 
@@ -350,22 +358,24 @@ CenteredGridView {
         id: renamePcDialog
         property string label: qsTr("Enter the new name for this PC:")
         property string originalName
-        property int pcIndex : -1;
+        property string pcUuid: ""
 
         standardButtons: Dialog.Ok | Dialog.Cancel
 
         onOpened: {
             // Force keyboard focus on the textbox so keyboard navigation works
-            editText.forceActiveFocus()
+            editText.forceActiveFocus();
         }
 
         onClosed: {
-            editText.clear()
+            editText.clear();
         }
 
         onAccepted: {
             if (editText.text) {
-                computerModel.renameComputer(pcIndex, editText.text)
+                var target = computerModel.indexForUuid(pcUuid);
+                if (target >= 0)
+                    computerModel.renameComputer(target, editText.text);
             }
         }
 
@@ -382,11 +392,11 @@ CenteredGridView {
                 focus: true
 
                 Keys.onReturnPressed: {
-                    renamePcDialog.accept()
+                    renamePcDialog.accept();
                 }
 
                 Keys.onEnterPressed: {
-                    renamePcDialog.accept()
+                    renamePcDialog.accept();
                 }
             }
         }
@@ -394,11 +404,9 @@ CenteredGridView {
 
     NavigableMessageDialog {
         id: showPcDetailsDialog
-        property string pcDetails : "";
+        property string pcDetails: ""
         text: showPcDetailsDialog.pcDetails
-        imageSrc: "qrc:/res/baseline-help_outline-24px.svg"
+        imageSrc: "image://fluent/e946"
         standardButtons: Dialog.Ok
     }
-
-    ScrollBar.vertical: ScrollBar {}
 }

@@ -1,3 +1,5 @@
+#include "gui/desktopui.h"
+#include <QFontDatabase>
 #include <QGuiApplication>
 #include <QStyleHints>
 #include <QQmlApplicationEngine>
@@ -438,14 +440,18 @@ int main(int argc, char *argv[])
 
     QString applicationDir = QFileInfo(QString::fromLocal8Bit(argv[0])).absolutePath();
     QString currentDir = QDir::currentPath();
-    if (QFile(QDir(applicationDir).absoluteFilePath("portable.dat")).exists() ||
+    const bool applicationIsPortable = QFile(QDir(applicationDir).absoluteFilePath("portable.dat")).exists();
+    if (applicationIsPortable ||
             QFile(QDir(currentDir).absoluteFilePath("portable.dat")).exists()) {
+        // Launchers can supply an unrelated or read-only working directory.
+        // Keep the portable profile beside the marker that selected this mode.
+        const QString portableDir = applicationIsPortable ? applicationDir : currentDir;
         QSettings::setDefaultFormat(QSettings::IniFormat);
-        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, currentDir);
-        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, currentDir);
+        QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, portableDir);
+        QSettings::setPath(QSettings::IniFormat, QSettings::SystemScope, portableDir);
 
         // Initialize paths for portable mode
-        Path::initialize(true, applicationDir);
+        Path::initialize(true, portableDir);
     }
     else {
         // Initialize paths for standard installation
@@ -831,6 +837,8 @@ int main(int argc, char *argv[])
 
     GlobalCommandLineParser parser;
     GlobalCommandLineParser::ParseResult commandLineParserResult = parser.parse(app.arguments());
+    // Command-line stream overrides apply only to that invocation.
+    app.setProperty("persistUserPreferences", commandLineParserResult == GlobalCommandLineParser::NormalStartRequested);
     switch (commandLineParserResult) {
     case GlobalCommandLineParser::ListRequested:
         // Don't log to the console since it will jumble the command output
@@ -995,27 +1003,26 @@ int main(int argc, char *argv[])
     // Create the identity manager on the main thread
     IdentityManager::get();
 
-    // We require the Material theme
-    QQuickStyle::setStyle("Material");
-
-    // Our icons are styled for a dark theme, so we do not allow the user to override this
-    qputenv("QT_QUICK_CONTROLS_MATERIAL_THEME", "Dark");
-
-    // These are defaults that we allow the user to override
-    if (!qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_MATERIAL_ACCENT")) {
-        qputenv("QT_QUICK_CONTROLS_MATERIAL_ACCENT", "Purple");
-    }
-    if (!qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_MATERIAL_VARIANT")) {
-        qputenv("QT_QUICK_CONTROLS_MATERIAL_VARIANT", "Dense");
-    }
-    if (!qEnvironmentVariableIsSet("QT_QUICK_CONTROLS_MATERIAL_PRIMARY")) {
-        // Qt 6.9 began to use a different shade of Material.Indigo when we use a dark theme
-        // (which is all the time). The new color looks washed out, so manually specify the
-        // old primary color unless the user overrides it themselves.
-        qputenv("QT_QUICK_CONTROLS_MATERIAL_PRIMARY", "#3F51B5");
-    }
-
+    // Desktop controls follow Windows 11 Fluent; the stream renderer is independent.
+#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
+    QQuickStyle::setStyle("FluentWinUI3");
+#else
+    QQuickStyle::setStyle("Fusion");
+#endif
+    QFont uiFont;
+#ifdef Q_OS_WIN32
+    uiFont.setFamilies({"Segoe UI Variable Text", "Microsoft YaHei UI"});
+#if QT_VERSION >= QT_VERSION_CHECK(6, 8, 0)
+    // Controls may resolve a style-specific Segoe font and discard the family's
+    // fallback list. Keep all Han glyphs in the same Windows UI typeface.
+    QFontDatabase::setApplicationFallbackFontFamilies(QChar::Script_Han,
+                                                     {"Microsoft YaHei UI", "Microsoft YaHei"});
+#endif
+#endif
+    uiFont.setPixelSize(14);
+    QGuiApplication::setFont(uiFont);
     QQmlApplicationEngine engine;
+    registerDesktopUi(engine);
     QString initialView;
     bool hasGUI = true;
 

@@ -1,0 +1,9 @@
+QT += core gui qml quick quickcontrols2
+TEMPLATE = app
+TARGET = native-window-state-test
+CONFIG += console c++17 testcase
+CONFIG -= app_bundle
+SOURCES += main.cpp ../../app/gui/desktopui.cpp
+HEADERS += ../../app/gui/desktopui.h ../../app/gui/windowgeometry.h
+INCLUDEPATH += ../../app/gui
+win32:LIBS += -lshell32 -lole32 -luuid -lcomctl32 -luser32

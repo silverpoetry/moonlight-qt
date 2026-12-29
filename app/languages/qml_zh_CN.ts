@@ -7,43 +7,43 @@
         <location filename="../gui/AppView.qml" line="143"/>
         <location filename="../gui/AppView.qml" line="299"/>
         <source>Resume Game</source>
-        <translation>继续游戏</translation>
+        <translation>继续应用</translation>
     </message>
     <message>
         <location filename="../gui/AppView.qml" line="169"/>
         <location filename="../gui/AppView.qml" line="303"/>
         <source>Quit Game</source>
-        <translation>退出游戏</translation>
+        <translation>结束主机上的应用…</translation>
     </message>
     <message>
         <location filename="../gui/AppView.qml" line="299"/>
         <source>Launch Game</source>
-        <translation>启动游戏</translation>
+        <translation>启动应用</translation>
     </message>
     <message>
         <location filename="../gui/AppView.qml" line="310"/>
         <source>Direct Launch</source>
-        <translation>直接启动</translation>
+        <translation>选择主机时直接启动</translation>
     </message>
     <message>
         <location filename="../gui/AppView.qml" line="314"/>
         <source>Launch this app immediately when the host is selected, bypassing the app selection grid.</source>
-        <translation>选择目标计算机后立即启动此应用程序，绕过应用程序选择网格。</translation>
+        <translation>选择这台主机时立即启动此应用，不再显示应用列表。</translation>
     </message>
     <message>
         <location filename="../gui/AppView.qml" line="322"/>
         <source>Hide Game</source>
-        <translation>隐藏游戏</translation>
+        <translation>在应用列表中隐藏</translation>
     </message>
     <message>
         <location filename="../gui/AppView.qml" line="326"/>
         <source>Hide this game from the app grid. To access hidden games, right-click on the host and choose %1.</source>
-        <translation>从应用程序网格中隐藏此游戏。要访问隐藏的游戏，请右键单击目标计算机并选择 %1。</translation>
+        <translation>在应用列表中隐藏此应用。需要再次访问时，右键点击主机并选择“%1”。</translation>
     </message>
     <message>
         <location filename="../gui/AppView.qml" line="326"/>
         <source>View All Apps</source>
-        <translation>查看所有应用程序</translation>
+        <translation>显示全部应用</translation>
     </message>
     <message>
         <location filename="../gui/AppView.qml" line="341"/>
@@ -218,7 +218,7 @@
     <message>
         <location filename="../gui/PcView.qml" line="21"/>
         <source>Computers</source>
-        <translation>计算机列表</translation>
+        <translation>主机</translation>
     </message>
     <message>
         <location filename="../gui/PcView.qml" line="63"/>
@@ -248,7 +248,7 @@
     <message>
         <location filename="../gui/PcView.qml" line="170"/>
         <source>PC Status: %1</source>
-        <translation>计算机状态: %1</translation>
+        <translation>主机状态：%1</translation>
     </message>
     <message>
         <location filename="../gui/PcView.qml" line="170"/>
@@ -263,32 +263,32 @@
     <message>
         <location filename="../gui/PcView.qml" line="175"/>
         <source>View All Apps</source>
-        <translation>查看所有应用程序</translation>
+        <translation>显示全部应用</translation>
     </message>
     <message>
         <location filename="../gui/PcView.qml" line="184"/>
         <source>Wake PC</source>
-        <translation>唤醒目标计算机</translation>
+        <translation>唤醒主机</translation>
     </message>
     <message>
         <location filename="../gui/PcView.qml" line="189"/>
         <source>Test Network</source>
-        <translation>网络测试</translation>
+        <translation>检测连接…</translation>
     </message>
     <message>
         <location filename="../gui/PcView.qml" line="197"/>
         <source>Rename PC</source>
-        <translation>重命名计算机</translation>
+        <translation>重命名主机…</translation>
     </message>
     <message>
         <location filename="../gui/PcView.qml" line="205"/>
         <source>Delete PC</source>
-        <translation>删除计算机</translation>
+        <translation>移除主机…</translation>
     </message>
     <message>
         <location filename="../gui/PcView.qml" line="213"/>
         <source>View Details</source>
-        <translation>查看详情</translation>
+        <translation>主机详情…</translation>
     </message>
     <message>
         <location filename="../gui/PcView.qml" line="225"/>
@@ -350,6 +350,16 @@
         <source>Enter the new name for this PC:</source>
         <translation>输入这台计算机的新名称:</translation>
     </message>
+    <message><source>This host is offline.</source><translation>这台主机当前离线。</translation></message>
+    <message><source>This host version is not supported.</source><translation>当前客户端不支持此主机版本。</translation></message>
+    <message><source>Application</source><translation>应用</translation></message>
+    <message><source>Hosts</source><translation>主机</translation></message>
+    <message><source>Connect and continue your streaming session.</source><translation>连接并继续你的串流会话。</translation></message>
+    <message><source>Add host</source><translation>添加主机</translation></message>
+    <message><source>Search hosts</source><translation>搜索主机</translation></message>
+    <message><source>%1 online · %2 hosts</source><translation>%1 台在线 · %2 台主机</translation></message>
+    <message><source>Other hosts</source><translation>其他主机</translation></message>
+    <message><source>Add a host to start streaming.</source><translation>添加主机，开始串流。</translation></message>
 </context>
 <context>
     <name>PendingPairingTask</name>
@@ -679,7 +689,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="116"/>
         <source>Resolution and FPS</source>
-        <translation>分辨率和 FPS</translation>
+        <translation>分辨率与帧率</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="124"/>
@@ -740,7 +750,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="701"/>
         <source>Video bitrate:</source>
-        <translation>视频比特率:</translation>
+        <translation>视频码率</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="709"/>
@@ -755,7 +765,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="761"/>
         <source>Display mode</source>
-        <translation>显示模式</translation>
+        <translation>串流窗口模式</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="791"/>
@@ -830,7 +840,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="867"/>
         <source>Frame pacing</source>
-        <translation>帧速调节</translation>
+        <translation>帧间隔平滑</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="877"/>
@@ -905,7 +915,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="1232"/>
         <source>GUI display mode</source>
-        <translation>窗口显示模式</translation>
+        <translation>主界面窗口模式</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1269"/>
@@ -920,7 +930,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="1297"/>
         <source>Show configuration warnings</source>
-        <translation>显示配置警告</translation>
+        <translation>显示配置提醒</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1309"/>
@@ -975,7 +985,7 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="1390"/>
         <source>This enables seamless mouse control without capturing the client&apos;s mouse cursor. If the host supports native cursor streaming, Moonlight will draw the host cursor locally for lower cursor latency.</source>
-        <translation>这可以实现无缝鼠标控制，而无需捕获客户端的鼠标光标。如果主机支持原生光标串流，Moonlight 会在本地绘制主机光标以降低光标延迟。</translation>
+        <translation>鼠标可自由移入和移出串流窗口。主机支持时，在本机绘制鼠标指针以降低延迟。</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1391"/>
@@ -1000,27 +1010,27 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="1526"/>
         <source>Sync clipboard</source>
-        <translation>同步剪贴板</translation>
+        <translation>同步剪贴板与文件</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1536"/>
         <source>Synchronizes text, images, files, and folders with Sunshine while streaming.</source>
-        <translation>串流时与 Sunshine 同步文字、图片、文件和文件夹。</translation>
+        <translation>串流期间同步文本和图片，并支持复制文件与文件夹。需要 Sunshine 主机支持。</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1759"/>
         <source>Renderer</source>
-        <translation type="unfinished"></translation>
+        <translation>渲染后端</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1914"/>
         <source>Enable file logging</source>
-        <translation type="unfinished"></translation>
+        <translation>保存诊断日志</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1924"/>
         <source>Create Moonlight log files for troubleshooting. Leave this off during normal use to avoid extra disk writes.</source>
-        <translation type="unfinished"></translation>
+        <translation>将诊断信息保存为日志文件。排查问题时开启，日常使用可关闭以减少磁盘写入。</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="899"/>
@@ -1170,12 +1180,12 @@
     <message>
         <location filename="../gui/SettingsView.qml" line="1509"/>
         <source>Disable adaptive input throttling</source>
-        <translation>关闭自适应输入节流</translation>
+        <translation>减少网络波动时的输入丢弃</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1519"/>
         <source>Prevents ENet from intentionally dropping real-time input events when network latency varies. Packets remain non-retransmitted, but upstream traffic may increase slightly.</source>
-        <translation>防止 ENet 在网络延迟波动时主动丢弃实时输入事件。数据包仍不会重传，但上行流量可能略微增加。</translation>
+        <translation>网络延迟波动时尽量保留实时输入事件。不会重传过期输入，但可能略微增加上传流量。</translation>
     </message>
     <message>
         <location filename="../gui/SettingsView.qml" line="1644"/>
@@ -1269,6 +1279,94 @@
     <message><source>Capture the selected gestures while mouse capture is active, independently of system keyboard shortcuts. Other gestures stay on this PC.</source><translation>捕捉鼠标期间，将所选手势转发到主机；与捕捉系统快捷键独立，其他手势保留在本机。</translation></message>
     <message><source>Capture three-finger gestures</source><translation>捕捉三指手势</translation></message>
     <message><source>Capture four-finger gestures</source><translation>捕捉四指手势</translation></message>
+    <message>
+        <source>Picture</source>
+        <translation>画面</translation>
+    </message>
+    <message>
+        <source>Audio</source>
+        <translation>声音</translation>
+    </message>
+    <message>
+        <source>Keyboard, mouse and touch</source>
+        <translation>键鼠与触控</translation>
+    </message>
+    <message>
+        <source>Gamepad</source>
+        <translation>手柄</translation>
+    </message>
+    <message>
+        <source>Clipboard and files</source>
+        <translation>剪贴板与文件</translation>
+    </message>
+    <message>
+        <source>Host and connection</source>
+        <translation>主机与连接</translation>
+    </message>
+    <message>
+        <source>Appearance</source>
+        <translation>界面</translation>
+    </message>
+    <message>
+        <source>Diagnostics</source>
+        <translation>诊断</translation>
+    </message>
+    <message>
+        <source>Categories</source>
+        <translation>设置分类</translation>
+    </message>
+    <message>
+        <source>Settings category</source>
+        <translation>设置分类</translation>
+    </message>
+    <message>
+        <source>Picture and display</source>
+        <translation>画质与显示</translation>
+    </message>
+    <message>
+        <source>Encoding and decoding</source>
+        <translation>编码与解码</translation>
+    </message>
+    <message>
+        <source>Mouse</source>
+        <translation>鼠标</translation>
+    </message>
+    <message>
+        <source>Keyboard</source>
+        <translation>键盘</translation>
+    </message>
+    <message>
+        <source>Touchscreen and touchpad</source>
+        <translation>触摸屏与触摸板</translation>
+    </message>
+    <message>
+        <source>Host behavior</source>
+        <translation>主机行为</translation>
+    </message>
+    <message>
+        <source>Connection and reconnection</source>
+        <translation>连接与重连</translation>
+    </message>
+    <message>
+        <source>Appearance and language</source>
+        <translation>界面与语言</translation>
+    </message>
+    <message>
+        <source>Diagnostics and advanced input</source>
+        <translation>诊断与高级输入</translation>
+    </message>
+    <message><source>Search results</source><translation>搜索结果</translation></message>
+    <message><source>Search settings</source><translation>查找设置</translation></message>
+    <message><source>Resolution</source><translation>分辨率</translation></message>
+    <message><source>Frame rate</source><translation>帧率</translation></message>
+    <message><source>Video bitrate</source><translation>视频码率</translation></message>
+    <message><source>Balance image quality and network usage.</source><translation>平衡清晰度与网络占用。</translation></message>
+    <message><source>Video bitrate in Mbps</source><translation>视频码率，单位 Mbps</translation></message>
+    <message><source>Restore default</source><translation>恢复默认</translation></message>
+    <message><source>Color theme</source><translation>主题</translation></message>
+    <message><source>Use system setting</source><translation>跟随系统</translation></message>
+    <message><source>Light</source><translation>浅色</translation></message>
+    <message><source>Dark</source><translation>深色</translation></message>
 </context>
 <context>
     <name>StreamSegue</name>
@@ -1340,7 +1438,7 @@
     <message>
         <location filename="../gui/main.qml" line="377"/>
         <source>Add PC manually</source>
-        <translation>手动添加计算机</translation>
+        <translation>添加主机…</translation>
     </message>
     <message>
         <location filename="../gui/main.qml" line="417"/>
@@ -1401,6 +1499,58 @@
         <location filename="../gui/main.qml" line="568"/>
         <source>Enter the IP address of your host PC:</source>
         <translation>输入你主机的 IP 地址：</translation>
+    </message>
+    <message><source>Computers</source><translation>主机</translation></message>
+    <message><source>About</source><translation>关于</translation></message>
+    <message><source>Back</source><translation>返回</translation></message>
+    <message><source>Update available</source><translation>发现新版本</translation></message>
+    <message><source>About Moonlight</source><translation>关于 Moonlight</translation></message>
+<message><source>Search settings</source><translation>查找设置</translation></message>
+<message><source>Search hosts</source><translation>搜索主机</translation></message>
+    <message>
+        <source>Gamepad</source>
+        <translation>手柄</translation>
+    </message>
+    <message>
+        <source>Gamepad settings</source>
+        <translation>手柄设置</translation>
+    </message>
+    <message>
+        <source>Update</source>
+        <translation>更新</translation>
+    </message>
+</context>
+<context>
+    <name>HostCard</name>
+    <message><source>Recent session</source><translation>最近会话</translation></message>
+    <message><source>Checking…</source><translation>正在检测…</translation></message>
+    <message><source>Offline</source><translation>离线</translation></message>
+    <message><source>Not paired</source><translation>未配对</translation></message>
+    <message><source>App running</source><translation>应用正在运行</translation></message>
+    <message><source>Online</source><translation>在线</translation></message>
+    <message><source>Last used: %1</source><translation>上次使用：%1</translation></message>
+    <message><source>Paired</source><translation>已配对</translation></message>
+    <message><source>Pair to start streaming</source><translation>配对后即可串流</translation></message>
+    <message><source>Pair</source><translation>配对</translation></message>
+    <message><source>Continue streaming</source><translation>继续串流</translation></message>
+    <message><source>Connect</source><translation>连接</translation></message>
+    <message><source>Wake</source><translation>唤醒</translation></message>
+    <message><source>View apps</source><translation>查看应用</translation></message>
+    <message><source>More actions for %1</source><translation>%1 的更多操作</translation></message>
+    <message><source>More actions</source><translation>更多操作</translation></message>
+</context>
+<context>
+    <name>BitrateEditor</name>
+<message><source>Video bitrate</source><translation>视频码率</translation></message>
+<message><source>Video bitrate in Mbps</source><translation>视频码率，单位 Mbps</translation></message>
+<message><source>Restore default</source><translation>恢复默认</translation></message>
+    <message>
+        <source>Recommended</source>
+        <translation>推荐</translation>
+    </message>
+    <message>
+        <source>Restore recommended bitrate</source>
+        <translation>恢复推荐码率</translation>
     </message>
 </context>
 </TS>

@@ -6,6 +6,8 @@
 class ComputerModel : public QAbstractListModel
 {
     Q_OBJECT
+    Q_PROPERTY(int recentIndex READ recentIndex NOTIFY summaryChanged)
+    Q_PROPERTY(int onlineCount READ onlineCount NOTIFY summaryChanged)
 
     enum Roles
     {
@@ -16,6 +18,10 @@ class ComputerModel : public QAbstractListModel
         WakeableRole,
         StatusUnknownRole,
         ServerSupportedRole,
+        RecentNameRole,
+        HasRecentRole,
+        UuidRole,
+        PreferredNameRole,
         DetailsRole
     };
 
@@ -44,8 +50,15 @@ public:
     Q_INVOKABLE void renameComputer(int computerIndex, QString name);
 
     Q_INVOKABLE Session* createSessionForCurrentGame(int computerIndex);
+    Q_INVOKABLE Session* createPreferredSession(int computerIndex);
+    Q_INVOKABLE void refreshHistory();
+    Q_INVOKABLE int indexForUuid(const QString& uuid) const;
+    int recentIndex() const;
+    int onlineCount() const;
+
 
 signals:
+    void summaryChanged();
     void pairingCompleted(QVariant error);
     void connectionTestCompleted(int result, QString blockedPorts);
 

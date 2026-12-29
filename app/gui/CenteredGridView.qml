@@ -21,5 +21,5 @@ GridView {
         updateMargins()
     }
 
-    boundsBehavior: Flickable.OvershootBounds
+    boundsBehavior: Flickable.StopAtBounds
 }

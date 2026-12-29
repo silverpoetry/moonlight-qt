@@ -1,3 +1,4 @@
+#include "backend/recentsession.h"
 #include "session.h"
 #include "clipboardfilemanifest.h"
 #include "nativecursor.h"
@@ -2577,6 +2578,12 @@ Session::Session(NvComputer* computer, NvApp& app, StreamingPreferences *prefere
       m_AudioSampleCount(0),
       m_DropAudioEndTime(0)
 {
+    const QString historyHost = computer->uuid;
+    const NvApp historyApp = app;
+    connect(this, &Session::connectionStarted, this, [historyHost, historyApp] {
+        RecentSession::record(historyHost, historyApp);
+    });
+
 }
 
 void Session::logStartupTiming(const char* stage)

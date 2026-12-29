@@ -214,6 +214,7 @@ SOURCES += \
     streaming/audio/sdlaudioutil.cpp \
     streaming/audio/renderers/sdlaud.cpp \
     gui/computermodel.cpp \
+    gui/desktopui.cpp \
     gui/appmodel.cpp \
     streaming/bandwidth.cpp \
     streaming/streamutils.cpp \
@@ -236,6 +237,7 @@ HEADERS += \
     backend/computerseeker.h \
     backend/identitymanager.h \
     backend/nvcomputer.h \
+    backend/recentsession.h \
     backend/nvhttp.h \
     backend/clipboardhttpstream.h \
     backend/nvpairingmanager.h \
@@ -257,6 +259,8 @@ HEADERS += \
     streaming/audio/renderers/renderer.h \
     streaming/audio/renderers/sdl.h \
     gui/computermodel.h \
+    gui/desktopui.h \
+    gui/windowgeometry.h \
     gui/appmodel.h \
     streaming/video/decoder.h \
     streaming/bandwidth.h \
@@ -614,3 +618,5 @@ macx {
 
 VERSION = "$$cat(version.txt)"
 DEFINES += VERSION_STR=\\\"$$cat(version.txt)\\\"
+
+win32: LIBS += -lshell32 -luuid

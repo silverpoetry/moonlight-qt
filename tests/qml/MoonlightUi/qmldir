@@ -1,0 +1,2 @@
+module MoonlightUi
+singleton DesktopUi 1.0 DesktopUi.qml

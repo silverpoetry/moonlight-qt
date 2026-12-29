@@ -1,4 +1,5 @@
 #include "computermodel.h"
+#include "backend/recentsession.h"
 
 #include <QThreadPool>
 
@@ -42,6 +43,15 @@ QVariant ComputerModel::data(const QModelIndex& index, int role) const
         return computer->state == NvComputer::CS_UNKNOWN;
     case ServerSupportedRole:
         return computer->isSupportedServerVersion;
+    case UuidRole:
+        return computer->uuid;
+    case RecentNameRole:
+        return RecentSession::read(computer->uuid).appName;
+    case HasRecentRole:
+        return RecentSession::read(computer->uuid).appId > 0;
+    case PreferredNameRole:
+        return RecentSession::preferred(computer->appList, computer->currentGameId,
+                                        RecentSession::read(computer->uuid).appId).name;
     case DetailsRole: {
         QString state, pairState;
 
@@ -110,6 +120,10 @@ QHash<int, QByteArray> ComputerModel::roleNames() const
     names[StatusUnknownRole] = "statusUnknown";
     names[ServerSupportedRole] = "serverSupported";
     names[DetailsRole] = "details";
+    names[RecentNameRole] = "recentName";
+    names[HasRecentRole] = "hasRecent";
+    names[UuidRole] = "hostUuid";
+    names[PreferredNameRole] = "preferredName";
 
     return names;
 }
@@ -134,11 +148,61 @@ Session* ComputerModel::createSessionForCurrentGame(int computerIndex)
     return nullptr;
 }
 
+Session* ComputerModel::createPreferredSession(int index)
+{
+    if (index < 0 || index >= m_Computers.size()) return nullptr;
+    auto* computer = m_Computers[index];
+    NvApp app;
+    {
+        QReadLocker lock(&computer->lock);
+        if (computer->state != NvComputer::CS_ONLINE || computer->pairState != NvComputer::PS_PAIRED) return nullptr;
+        app = RecentSession::preferred(computer->appList, computer->currentGameId,
+                                       RecentSession::read(computer->uuid).appId);
+    }
+    return app.id > 0 ? new Session(computer, app) : nullptr;
+}
+
+int ComputerModel::indexForUuid(const QString& uuid) const
+{
+    for (int i = 0; i < m_Computers.size(); ++i) if (m_Computers[i]->uuid == uuid) return i;
+    return -1;
+}
+
+int ComputerModel::recentIndex() const
+{
+    int result = -1;
+    qint64 latest = 0;
+    for (int i = 0; i < m_Computers.size(); ++i) {
+        QReadLocker lock(&m_Computers[i]->lock);
+        auto recent = RecentSession::read(m_Computers[i]->uuid);
+        if (recent.appId > 0 && recent.usedAt > latest) { latest = recent.usedAt; result = i; }
+    }
+    return result;
+}
+
+int ComputerModel::onlineCount() const
+{
+    int count = 0;
+    for (auto* computer : m_Computers) {
+        QReadLocker lock(&computer->lock);
+        if (computer->state == NvComputer::CS_ONLINE) ++count;
+    }
+    return count;
+}
+
+void ComputerModel::refreshHistory()
+{
+    if (!m_Computers.isEmpty()) emit dataChanged(index(0), index(m_Computers.size() - 1));
+    emit summaryChanged();
+}
+
 void ComputerModel::deleteComputer(int computerIndex)
 {
     Q_ASSERT(computerIndex < m_Computers.count());
 
     beginRemoveRows(QModelIndex(), computerIndex, computerIndex);
+
+    QSettings().remove(RecentSession::key(m_Computers[computerIndex]->uuid));
 
     // m_Computer[computerIndex] will be deleted by this call
     m_ComputerManager->deleteHost(m_Computers[computerIndex]);
@@ -147,6 +211,7 @@ void ComputerModel::deleteComputer(int computerIndex)
     m_Computers.removeAt(computerIndex);
 
     endRemoveRows();
+    emit summaryChanged();
 }
 
 class DeferredWakeHostTask : public QRunnable
@@ -240,6 +305,7 @@ void ComputerModel::handleComputerStateChanged(NvComputer* computer)
         int index = m_Computers.indexOf(computer);
         emit dataChanged(createIndex(index, 0), createIndex(index, 0));
     }
+    emit summaryChanged();
 }
 
 #include "computermodel.moc"

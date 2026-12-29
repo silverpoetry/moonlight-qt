@@ -1,3 +1,6 @@
+#include <QTimer>
+#include <QMetaProperty>
+#include <QSet>
 #include "streamingpreferences.h"
 #include "utils.h"
 #include "streaming/streamutils.h"
@@ -72,6 +75,24 @@ StreamingPreferences::StreamingPreferences(QQmlEngine *qmlEngine)
     : m_QmlEngine(qmlEngine)
 {
     reload();
+    if (QCoreApplication::instance()) {
+        connect(QCoreApplication::instance(), &QCoreApplication::aboutToQuit,
+                this, &StreamingPreferences::save);
+    }
+    // Persist effective UI changes promptly while coalescing slider movement.
+    auto* saveTimer = new QTimer(this);
+    saveTimer->setInterval(150);
+    saveTimer->setSingleShot(true);
+    connect(saveTimer, &QTimer::timeout, this, &StreamingPreferences::save);
+    const auto start = saveTimer->metaObject()->method(saveTimer->metaObject()->indexOfSlot("start()"));
+    QSet<int> connected;
+    for (int i = metaObject()->propertyOffset(); i < metaObject()->propertyCount(); ++i) {
+        const auto property = metaObject()->property(i);
+        if (property.hasNotifySignal() && !connected.contains(property.notifySignalIndex())) {
+            connect(this, property.notifySignal(), saveTimer, start);
+            connected.insert(property.notifySignalIndex());
+        }
+    }
 }
 
 StreamingPreferences* StreamingPreferences::get(QQmlEngine *qmlEngine)
@@ -405,6 +426,10 @@ QString StreamingPreferences::getSuffixFromLanguage(StreamingPreferences::Langua
 
 void StreamingPreferences::save()
 {
+    if (auto* application = QCoreApplication::instance()) {
+        const auto persist = application->property("persistUserPreferences");
+        if (persist.isValid() && !persist.toBool()) return;
+    }
     QSettings settings;
 
     settings.setValue(SER_WIDTH, width);
@@ -454,6 +479,10 @@ void StreamingPreferences::save()
     settings.setValue(SER_CAPTURESYSKEYS, captureSysKeysMode);
     settings.setValue(SER_KEEPAWAKE, keepAwake);
     settings.setValue(SER_AUTORECONNECTAFTERRESUME, autoReconnectAfterResume);
+    settings.sync();
+    if (settings.status() != QSettings::NoError) {
+        qWarning() << "Unable to save preferences to" << settings.fileName() << settings.status();
+    }
 }
 
 int StreamingPreferences::getDefaultBitrate(int width, int height, int fps, bool yuv444)

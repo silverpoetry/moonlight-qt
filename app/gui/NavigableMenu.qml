@@ -3,6 +3,8 @@ import QtQuick.Controls 2.2
 
 Menu {
     property var initiator
+    enter: FadeTransition {}
+    exit: FadeTransition { entering: false }
 
     onOpened: {
         // If the initiating object currently has keyboard focus,

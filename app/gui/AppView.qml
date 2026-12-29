@@ -1,6 +1,5 @@
 import QtQuick 2.9
 import QtQuick.Controls 2.2
-import QtQuick.Controls.Material 2.2
 
 import AppModel 1.0
 import ComputerManager 1.0
@@ -129,12 +128,12 @@ CenteredGridView {
                     anchors.horizontalCenterOffset: appIcon.isPlaceholder ? -47 : 0
                     anchors.verticalCenterOffset: appIcon.isPlaceholder ? -75 : -60
                     anchors.centerIn: parent
-                    implicitWidth: 85
-                    implicitHeight: 85
+                    implicitWidth: 44
+                    implicitHeight: 44
 
-                    icon.source: "qrc:/res/play_arrow_FILL1_wght700_GRAD200_opsz48.svg"
-                    icon.width: 75
-                    icon.height: 75
+                    icon.source: "image://fluent/e768"
+                    icon.width: 24
+                    icon.height: 24
 
                     onClicked: {
                         launchOrResumeSelectedApp(true)
@@ -145,7 +144,6 @@ CenteredGridView {
                     ToolTip.timeout: 3000
                     ToolTip.visible: hovered
 
-                    Material.background: "#D0808080"
                 }
 
                 RoundButton {
@@ -155,12 +153,12 @@ CenteredGridView {
                     anchors.horizontalCenterOffset: appIcon.isPlaceholder ? 47 : 0
                     anchors.verticalCenterOffset: appIcon.isPlaceholder ? -75 : 60
                     anchors.centerIn: parent
-                    implicitWidth: 85
-                    implicitHeight: 85
+                    implicitWidth: 44
+                    implicitHeight: 44
 
-                    icon.source: "qrc:/res/stop_FILL1_wght700_GRAD200_opsz48.svg"
-                    icon.width: 75
-                    icon.height: 75
+                    icon.source: "image://fluent/e71a"
+                    icon.width: 24
+                    icon.height: 24
 
                     onClicked: {
                         doQuitGame()
@@ -171,7 +169,6 @@ CenteredGridView {
                     ToolTip.timeout: 3000
                     ToolTip.visible: hovered
 
-                    Material.background: "#D0808080"
                 }
             }
         }
@@ -299,11 +296,8 @@ CenteredGridView {
                     text: model.running ? qsTr("Resume Game") : qsTr("Launch Game")
                     onTriggered: launchOrResumeSelectedApp(true)
                 }
-                NavigableMenuItem {
-                    text: qsTr("Quit Game")
-                    onTriggered: doQuitGame()
-                    visible: model.running
-                }
+
+                MenuSeparator { enabled: false }
                 NavigableMenuItem {
                     checkable: true
                     checked: model.directLaunch
@@ -327,6 +321,12 @@ CenteredGridView {
                     ToolTip.delay: 1000
                     ToolTip.timeout: 5000
                     ToolTip.visible: hovered
+                }
+                MenuSeparator { visible: model.running; height: visible ? implicitHeight : 0; enabled: false }
+                NavigableMenuItem {
+                    text: qsTr("Quit Game")
+                    onTriggered: doQuitGame()
+                    visible: model.running
                 }
             }
         }

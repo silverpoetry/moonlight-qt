@@ -13,6 +13,10 @@ SUBDIRS = \
     h264bitstream
 
 !config_SL {
+    SUBDIRS += desktop_state_test
+    desktop_state_test.file = tests/desktopstate/desktopstate.pro
+    SUBDIRS += recent_session_test
+    recent_session_test.file = tests/recentsession/recentsession.pro
     SUBDIRS += clipboard_stream_test
     clipboard_stream_test.file = tests/clipboardstream/clipboardstream.pro
     win32: clipboard_stream_test.depends = moonlight-common-c
@@ -29,4 +33,6 @@ win32:!winrt {
 
     SUBDIRS += native_cursor_test
     native_cursor_test.file = tests/nativecursor/nativecursor.pro
+    SUBDIRS += native_window_state_test
+    native_window_state_test.file = tests/nativewindowstate/nativewindowstate.pro
 }

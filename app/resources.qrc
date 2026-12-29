@@ -1,5 +1,16 @@
 <RCC>
     <qresource prefix="/">
+        <file>res/fluent/e7f4.svg</file>
+        <file>res/fluent/e770.svg</file>
+        <file>res/fluent/e767.svg</file>
+        <file>res/fluent/e765.svg</file>
+        <file>res/fluent/e7fc.svg</file>
+        <file>res/fluent/e77f.svg</file>
+        <file>res/fluent/e774.svg</file>
+        <file>res/fluent/e771.svg</file>
+        <file>res/fluent/e9d9.svg</file>
+        <file>res/fluent/e713.svg</file>
+
         <file>res/ic_videogame_asset_white_48px.svg</file>
         <file>res/desktop_windows-48px.svg</file>
         <file>res/ic_add_to_queue_white_48px.svg</file>

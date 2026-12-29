@@ -4,6 +4,8 @@ import QtQuick.Controls 2.5
 Dialog {
     modal: true
     anchors.centerIn: Overlay.overlay
+    enter: FadeTransition {}
+    exit: FadeTransition { entering: false }
 
     onClosed: {
         // We must force focus back to the last item. If we don't,
