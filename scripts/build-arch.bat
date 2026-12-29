@@ -238,6 +238,14 @@ set CXXFLAGS=/GL
 set LDFLAGS=/LTCG
 
 echo Configuring the project
+rem resources.qrc embeds these QM files from the source tree. Refresh them
+rem before rcc runs; declaring TRANSLATIONS alone does not compile changed TS.
+echo Compiling application translations
+for %%T in ("%SOURCE_ROOT%\app\languages\qml_*.ts") do (
+    "%HOSTBIN_PATH%\lrelease.exe" -silent "%%~fT"
+    if !ERRORLEVEL! NEQ 0 goto Error
+)
+
 pushd %BUILD_FOLDER%
 %QMAKE_CMD% %SOURCE_ROOT%\moonlight-qt.pro
 if !ERRORLEVEL! NEQ 0 goto Error
@@ -259,6 +267,22 @@ popd
 if /I "%ARCH%" EQU "x64" (
     echo Running protocol conformance tests
     "%BUILD_FOLDER%\tests\clipboardmanifest\%BUILD_CONFIG%\clipboard-manifest-test.exe"
+    if !ERRORLEVEL! NEQ 0 goto Error
+
+    echo Running recent session policy tests
+    "%BUILD_FOLDER%\tests\recentsession\%BUILD_CONFIG%\recent-session-test.exe"
+    if !ERRORLEVEL! NEQ 0 goto Error
+
+    echo Running desktop window state tests
+    "%BUILD_FOLDER%\tests\desktopstate\%BUILD_CONFIG%\desktop-state-test.exe"
+    if !ERRORLEVEL! NEQ 0 goto Error
+
+    echo Running native window restoration tests
+    "%BUILD_FOLDER%\tests\nativewindowstate\%BUILD_CONFIG%\native-window-state-test.exe"
+    if !ERRORLEVEL! NEQ 0 goto Error
+
+    echo Running continuous file stream tests
+    "%BUILD_FOLDER%\tests\clipboardstream\%BUILD_CONFIG%\clipboard-stream-test.exe"
     if !ERRORLEVEL! NEQ 0 goto Error
 
     echo Running native cursor conformance tests
@@ -319,7 +343,7 @@ if "%QT_MAJOR_VERSION%"=="5" (
     set WINDEPLOYQT_ARGS=--no-qmltooling --no-virtualkeyboard
 ) else (
     rem Qt 6.8+
-    set WINDEPLOYQT_ARGS=--no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types qmltooling,generic --no-ffmpeg
+    set WINDEPLOYQT_ARGS=--force-openssl --no-system-d3d-compiler --no-system-dxc-compiler --skip-plugin-types qmltooling,generic --no-ffmpeg
     set WINDEPLOYQT_ARGS=!WINDEPLOYQT_ARGS! --no-quickcontrols2fusion --no-quickcontrols2imagine --no-quickcontrols2universal
     set WINDEPLOYQT_ARGS=!WINDEPLOYQT_ARGS! --no-quickcontrols2fusionstyleimpl --no-quickcontrols2imaginestyleimpl --no-quickcontrols2universalstyleimpl --no-quickcontrols2windowsstyleimpl --no-quickcontrols2fluentwinui3styleimpl
 )
@@ -328,18 +352,21 @@ echo Deploying Qt dependencies
 %WINDEPLOYQT_CMD% --dir %DEPLOY_FOLDER% --%BUILD_CONFIG% --qmldir %SOURCE_ROOT%\app\gui --no-opengl-sw --no-compiler-runtime --no-sql %WINDEPLOYQT_ARGS% %BUILD_FOLDER%\app\%BUILD_CONFIG%\Moonlight.exe
 if !ERRORLEVEL! NEQ 0 goto Error
 
-echo Deleting unused files
-rem Qt 5.x directories
-if exist "%DEPLOY_FOLDER%\QtQuick\Controls.2\Fusion" rmdir /s /q "%DEPLOY_FOLDER%\QtQuick\Controls.2\Fusion"
-if exist "%DEPLOY_FOLDER%\QtQuick\Controls.2\Imagine" rmdir /s /q "%DEPLOY_FOLDER%\QtQuick\Controls.2\Imagine"
-if exist "%DEPLOY_FOLDER%\QtQuick\Controls.2\Universal" rmdir /s /q "%DEPLOY_FOLDER%\QtQuick\Controls.2\Universal"
-rem Qt 6.8+ directories
-if exist "%DEPLOY_FOLDER%\qml\QtQuick\Controls\Fusion" rmdir /s /q "%DEPLOY_FOLDER%\qml\QtQuick\Controls\Fusion"
-if exist "%DEPLOY_FOLDER%\qml\QtQuick\Controls\Imagine" rmdir /s /q "%DEPLOY_FOLDER%\qml\QtQuick\Controls\Imagine"
-if exist "%DEPLOY_FOLDER%\qml\QtQuick\Controls\Universal" rmdir /s /q "%DEPLOY_FOLDER%\qml\QtQuick\Controls\Universal"
-if exist "%DEPLOY_FOLDER%\qml\QtQuick\Controls\Windows" rmdir /s /q "%DEPLOY_FOLDER%\qml\QtQuick\Controls\Windows"
-if exist "%DEPLOY_FOLDER%\qml\QtQuick\Controls\FluentWinUI3" rmdir /s /q "%DEPLOY_FOLDER%\qml\QtQuick\Controls\FluentWinUI3"
-if exist "%DEPLOY_FOLDER%\qml\QtQuick\NativeStyle" rmdir /s /q "%DEPLOY_FOLDER%\qml\QtQuick\NativeStyle"
+if "%QT_MAJOR_VERSION%"=="6" if not exist "%DEPLOY_FOLDER%\tls\qopensslbackend.dll" (
+    echo Missing OpenSSL TLS backend
+    goto Error
+)
+
+rem Keep FluentWinUI3 and its Fusion fallback. These are runtime dependencies,
+rem even when most controls are imported through QtQuick.Controls.
+if not exist "%DEPLOY_FOLDER%\qml\QtQuick\Controls\FluentWinUI3\qmldir" (
+    echo Missing FluentWinUI3 runtime
+    goto Error
+)
+if not exist "%DEPLOY_FOLDER%\qml\QtQuick\Controls\Fusion\qmldir" (
+    echo Missing Fusion fallback runtime
+    goto Error
+)
 rem icuuc.dll ships with all supported OSes (and Qt incorrectly deploys the x64 version on ARM64)
 if exist "%DEPLOY_FOLDER%\icuuc.dll" del "%DEPLOY_FOLDER%\icuuc.dll"
 

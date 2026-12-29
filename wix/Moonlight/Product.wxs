@@ -13,7 +13,21 @@
            Manufacturer="Moonlight Game Streaming Project"
            UpgradeCode="5c09f94e-f809-4c6a-9b7b-597c99f041fe">
     <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." Schedule="afterInstallInitialize" />
+    <!-- A different ProductCode at the same version would install side by side
+         and MSI would retain the equal-version executable. Reuse the original
+         MSI for repair; publish changed builds with a higher product version. -->
+    <Upgrade Id="5c09f94e-f809-4c6a-9b7b-597c99f041fe">
+      <UpgradeVersion Minimum="!(bind.fileVersion.MoonlightExe)"
+                      Maximum="!(bind.fileVersion.MoonlightExe)"
+                      IncludeMinimum="yes" IncludeMaximum="yes"
+                      OnlyDetect="yes" Property="SAMEVERSIONPRODUCTS" />
+    </Upgrade>
+    <Launch Condition="Installed OR NOT SAMEVERSIONPRODUCTS"
+            Message="A different package of this Moonlight version is already installed. Use the original installer to repair it, or install a newer version." />
     <MediaTemplate CompressionLevel="high" EmbedCab="yes" />
+    <Icon Id="MoonlightAppIcon.ico" SourceFile="$(var.AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="MoonlightAppIcon.ico" />
+    <SetProperty Id="ARPINSTALLLOCATION" Value="[INSTALLFOLDER]" After="CostFinalize" />
 
     <!-- Standalone MSI installs do not receive this value from the bundle UI. -->
     <Property Id="ADDDESKTOPSHORTCUT" Value="0" />
@@ -39,6 +53,7 @@
                 Description="$(var.ShortcutDesc)"
                 Target="[INSTALLFOLDER]Moonlight.exe"
                 Directory="ApplicationProgramsFolder"
+                Icon="MoonlightAppIcon.ico" IconIndex="0"
                 WorkingDirectory="INSTALLFOLDER" />
       <RemoveFolder Id="CleanupStartMenuShortcut"
                     Directory="ApplicationProgramsFolder"
@@ -60,6 +75,7 @@
                 Description="$(var.ShortcutDesc)"
                 Target="[INSTALLFOLDER]Moonlight.exe"
                 Directory="DesktopFolder"
+                Icon="MoonlightAppIcon.ico" IconIndex="0"
                 WorkingDirectory="INSTALLFOLDER" />
       <RemoveFolder Id="CleanupDesktopShortcut"
                     Directory="DesktopFolder"
